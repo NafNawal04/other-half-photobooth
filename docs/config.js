@@ -1,5 +1,12 @@
 // Edit this file to customise your booth.
 window.BOOTH_CONFIG = {
+  // SHORT LINKS on GitHub Pages: paste your Supabase project's URL and its
+  // publishable (or "anon public") key here. Both are safe to publish; the
+  // database only allows the booth actions defined in supabase.sql.
+  // Leave empty to fall back to FastAPI (if running) or long links.
+  SUPABASE_URL: "https://vfzcshrkowuhivnnxywb.supabase.co",   // e.g. "https://abcdefghijkl.supabase.co"
+  SUPABASE_KEY: "sb_publishable_jDtz2_uEO1KlSTj7a6qRew_KPvCLD3c",   // e.g. "sb_publishable_..." or "eyJhbGciOi..."
+
   // Leave empty when the FastAPI server hosts the site (or on GitHub Pages
   // with no server). If you host main.py somewhere else (e.g. Render) and the
   // site on GitHub Pages, put the server address here, e.g.

@@ -5,8 +5,9 @@
  * the strip prints out of the booth, where either of them can restyle it.
  *
  * Modes (chosen automatically):
- *   server - FastAPI backend reachable: short links (?s=abc123), and A's page
- *            prints the strip as soon as B finishes.
+ *   server - a shared store is available (Supabase from config.js, or the
+ *            FastAPI backend): short links (?s=abc123), and A's page prints the
+ *            strip as soon as B finishes.
  *   static - no backend (GitHub Pages): A's photos, film and city travel inside
  *            the link (#a=...&f=...&c=...), and the strip prints on B's side.
  *
@@ -617,17 +618,87 @@
     }
   }
 
+  // ---------------------------------------------------------------- storage
+  // One interface, three backends:
+  //   supabase - SUPABASE_URL + SUPABASE_KEY set in config.js (works on GitHub Pages)
+  //   fastapi  - main.py is reachable (local run, or API_BASE set)
+  //   static   - neither: photos travel inside the link
+  const Store = {
+    kind: "static",
+
+    async detect() {
+      if (CFG.SUPABASE_URL && CFG.SUPABASE_KEY) return (this.kind = "supabase");
+      return (this.kind = (await hasServer()) ? "fastapi" : "static");
+    },
+
+    // ---- Supabase (PostgREST RPC calls; see supabase.sql)
+    async rpc(fn, args) {
+      const key = CFG.SUPABASE_KEY;
+      const headers = { "Content-Type": "application/json", apikey: key };
+      if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;  // legacy anon JWT
+      const res = await fetch(`${CFG.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${fn}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(args),
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        let msg = `Supabase said ${res.status}.`;
+        try { const j = await res.json(); if (j.message) msg = j.message; } catch { /* keep default */ }
+        if (res.status === 404) msg = "The booth database isn't set up yet. Run supabase.sql in your Supabase project (see README).";
+        throw new Error(msg);
+      }
+      return res.json();
+    },
+
+    // ---- FastAPI
+    async http(path, body) {
+      const res = await fetch(api(path), body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : { cache: "no-store" });
+      if (res.status === 409) return { taken: true };
+      if (!res.ok) throw new Error(await errorText(res));
+      return res.json();
+    },
+
+    async create({ photos, city, filter }) {
+      if (this.kind === "supabase") return this.rpc("create_booth", { photos, city, film: filter });
+      return (await this.http("api/sessions", { photos, city, filter })).id;
+    },
+
+    async get(id) {
+      if (this.kind === "supabase") {
+        const s = await this.rpc("get_booth", { booth_id: id });
+        if (!s) throw new Error("This booth link has expired or never existed.");
+        return s;
+      }
+      return this.http(`api/sessions/${encodeURIComponent(id)}`);
+    },
+
+    async complete(id) {
+      if (this.kind === "supabase") return (await this.rpc("booth_status", { booth_id: id })) === true;
+      return (await this.http(`api/sessions/${encodeURIComponent(id)}/status`)).complete;
+    },
+
+    // resolves to "ok" or "taken"
+    async join(id, { photos, city }) {
+      if (this.kind === "supabase") {
+        const r = await this.rpc("join_booth", { booth_id: id, photos, city });
+        if (r === "missing") throw new Error("This booth link has expired or never existed.");
+        return r;
+      }
+      const r = await this.http(`api/sessions/${encodeURIComponent(id)}/join`, { photos, city });
+      return r.taken ? "taken" : "ok";
+    },
+  };
+
+  const shared = () => Store.kind !== "static";
+
   async function saveFirstHalf() {
     const city = cleanCity(state.cityA);
-    if (state.mode === "server") {
-      const photos = state.mine.map((c) => encode(c, 400, 0.82));
-      const res = await fetch(api("api/sessions"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photos, city, filter: state.filter }),
-      });
-      if (!res.ok) throw new Error(await errorText(res));
-      const { id } = await res.json();
+    if (shared()) {
+      const photos = state.mine.map((c) => encode(c, 400, 0.8));
+      const id = await Store.create({ photos, city, filter: state.filter });
       state.sid = id;
       localStorage.setItem(`otherhalf:own:${id}`, "1");
       history.replaceState(null, "", `${pageBase()}?s=${id}`);
@@ -647,19 +718,14 @@
   }
 
   async function saveSecondHalf() {
-    const mine = state.mine.map((c) => encode(c, 400, 0.85));
-    if (state.mode === "server") {
-      const res = await fetch(api(`api/sessions/${state.sid}/join`), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photos: mine, city: cleanCity(state.cityB) }),
-      });
-      if (res.status === 409) {
-        const s = await getSession(state.sid);
+    const mine = state.mine.map((c) => encode(c, 400, 0.82));
+    if (shared()) {
+      const result = await Store.join(state.sid, { photos: mine, city: cleanCity(state.cityB) });
+      if (result === "taken") {
+        const s = await Store.get(state.sid);
         state.cityB = s.cityB || "";
         return { a: s.a, b: s.b };
       }
-      if (!res.ok) throw new Error(await errorText(res));
     }
     return { a: state.other, b: mine };
   }
@@ -672,22 +738,13 @@
     return `The server said ${res.status}.`;
   }
 
-  async function getSession(id) {
-    const res = await fetch(api(`api/sessions/${encodeURIComponent(id)}`), { cache: "no-store" });
-    if (!res.ok) throw new Error(await errorText(res));
-    return res.json();
-  }
-
   function startPolling() {
     clearInterval(state.pollTimer);
     state.pollTimer = setInterval(async () => {
       try {
-        const res = await fetch(api(`api/sessions/${state.sid}/status`), { cache: "no-store" });
-        if (!res.ok) return;
-        const { complete } = await res.json();
-        if (!complete) return;
+        if (!(await Store.complete(state.sid))) return;
         clearInterval(state.pollTimer);
-        const s = await getSession(state.sid);
+        const s = await Store.get(state.sid);
         state.cityA = s.cityA || state.cityA;
         state.cityB = s.cityB || "";
         await showPrinter(s.a, s.b);
@@ -1029,16 +1086,16 @@
     }
 
     setLyric("", "");
-    state.mode = (await hasServer()) ? "server" : "static";
+    state.mode = (await Store.detect()) === "static" ? "static" : "server";
 
     if (sid) {
       if (state.mode !== "server") {
-        screenError("This short link needs the booth server, which isn't reachable right now.");
+        screenError("This short link needs the booth database, which isn't connected. Check SUPABASE_URL and SUPABASE_KEY in config.js.");
         return;
       }
       let s;
       try {
-        s = await getSession(sid);
+        s = await Store.get(sid);
       } catch (err) {
         screenError(err.message);
         return;
