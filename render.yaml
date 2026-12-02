@@ -1,0 +1,8 @@
+# Optional: one-click deploy of the FastAPI server on Render (render.com).
+services:
+  - type: web
+    name: other-half-photobooth
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
