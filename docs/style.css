@@ -523,7 +523,13 @@ h1 .ln { display: block; }
   position: fixed;
   inset: 0;
   z-index: 70;
-  display: flex;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -533,6 +539,8 @@ h1 .ln { display: block; }
   color: var(--bg);
   text-align: center;
 }
+.viewer[open] { display: flex; }
+.viewer::backdrop { background: transparent; }
 .viewer img {
   max-height: calc(100vh - 170px);
   max-width: 100%;

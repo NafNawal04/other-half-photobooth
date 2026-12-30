@@ -140,7 +140,7 @@
   function setPhoto(i, side, url, fresh = false) {
     const h = halfEl(i, side);
     const img = h.querySelector("img");
-    img.alt = `${side === state.role ? "Your" : "Their"} photo ${i + 1}`;
+    img.alt = `${side === state.role ? "Your" : "Their"} pose ${i + 1}`;
     img.src = url;
     img.classList.toggle("fresh", fresh);
     h.classList.add("filled");
@@ -429,7 +429,7 @@
   let audioCtx = null;
   function audio() {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     return audioCtx;
   }
 
@@ -615,7 +615,7 @@
       img.classList.remove("fresh");
     }
     state.mine = [];
-    runBooth();
+    void runBooth();   // runBooth shows its own errors on screen
   }
 
   async function develop() {
@@ -1001,8 +1001,14 @@
     el.viewerHint.textContent = IN_APP
       ? "Press and hold the strip, then tap Save image. If that doesn't work, open this page in Chrome or Safari (menu ⋮ or ⋯ → Open in browser)."
       : "Press and hold the strip (or right-click it), then choose Save image.";
-    el.viewer.hidden = false;
+    if (typeof el.viewer.showModal === "function") el.viewer.showModal();
+    else el.viewer.setAttribute("open", "");
     el.viewerClose.focus();
+  }
+
+  function closeViewer() {
+    if (typeof el.viewer.close === "function") el.viewer.close();
+    else el.viewer.removeAttribute("open");
   }
 
   async function saveStrip(e) {
@@ -1047,9 +1053,9 @@
     };
     el.downloadBtn.onclick = saveStrip;
     el.viewLink.onclick = openViewer;
-    el.viewerClose.onclick = () => (el.viewer.hidden = true);
-    el.viewer.onclick = (e) => { if (e.target === el.viewer) el.viewer.hidden = true; };
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") el.viewer.hidden = true; });
+    // <dialog> closes itself on Escape; also close on the button or a tap outside the strip
+    el.viewerClose.onclick = closeViewer;
+    el.viewer.onclick = (e) => { if (e.target === el.viewer) closeViewer(); };
   }
 
   function revealFinish() {
@@ -1194,5 +1200,5 @@
     screenIntro();
   }
 
-  init();
+  void init();   // init shows its own errors on screen
 })();
