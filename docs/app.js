@@ -8,7 +8,7 @@
  *   server - a shared store is available (Supabase from config.js, or the
  *            FastAPI backend): short links (?s=abc123), and A's page prints the
  *            strip as soon as B finishes.
- *   static - no backend (GitHub Pages): A's photos, film and city travel inside
+ *   static - no backend (GitHub Pages): A's photos, film and name travel inside
  *            the link (#a=...&f=...&c=...), and the strip prints on B's side.
  *
  * GSAP (loaded from a CDN) drives the motion; everything still works without it.
@@ -83,7 +83,7 @@
 
   function caption() {
     const a = cleanCity(state.cityA), b = cleanCity(state.cityB);
-    if (a && b) return `${a} ✦ ${b}`;
+    if (a && b) return `${a} & ${b}`;
     return a || b || "other half ★";
   }
 
@@ -221,8 +221,8 @@
     const input = document.createElement("input");
     input.type = "text";
     input.maxLength = 40;
-    input.placeholder = "e.g. Dhaka";
-    input.autocomplete = "address-level2";
+    input.placeholder = "e.g. Maya";
+    input.autocomplete = "given-name";
     input.value = value;
     input.addEventListener("input", () => onInput(input.value));
     wrap.appendChild(input);
@@ -262,17 +262,17 @@
         sub: "A photobooth for two people in two places. Take your half, send the link, and they fill in the rest.",
         controls: [
           chipGroup("Film", FILTERS, state.filter, (k) => { state.filter = k; applyLiveFilter(); }),
-          cityField("Your city", state.cityA, (v) => { state.cityA = v; updateCaption(); }),
+          cityField("Your name", state.cityA, (v) => { state.cityA = v; updateCaption(); }),
         ],
         actions: [button("Start the booth", runBooth)],
       });
       setLyric("Allow your camera", "4 photos · about 20 seconds · your film is shared with them");
     } else {
       setPanel({
-        eyebrow: state.cityA ? `from your other half in ${cleanCity(state.cityA)}` : "from your other half",
+        eyebrow: state.cityA ? `from ${cleanCity(state.cityA)}` : "from your other half",
         headline: HEAD_B,
-        sub: `They already posed and picked ${FILTERS[state.filter].label} film. Your camera fills the empty side of each frame.`,
-        controls: [cityField("Your city", state.cityB, (v) => { state.cityB = v; updateCaption(); })],
+        sub: `${cleanCity(state.cityA) || "They"} already posed and picked ${FILTERS[state.filter].label} film. Your camera fills the empty side of each frame.`,
+        controls: [cityField("Your name", state.cityB, (v) => { state.cityB = v; updateCaption(); })],
         actions: [button("Take your half", runBooth)],
       });
       setLyric("Line up with them", "match their poses, then the strip prints");

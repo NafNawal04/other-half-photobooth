@@ -6,13 +6,13 @@ When they finish, the strip prints out of the booth and you can download it.
 
 ## How it works
 
-1. **Person A** picks a film (B&W, Sepia, Faded or Flash), types their city, and presses
+1. **Person A** picks a film (B&W, Sepia, Faded or Flash), types their name, and presses
    **Start the booth**. The camera takes 4 photos (3-2-1 countdown each) into the **left**
    half of each frame while pose prompts show on the right.
 2. A gets a link and sends it to **Person B**.
-3. B opens the link, types their city, and takes 4 photos into the **right** halves
+3. B opens the link, types their name, and takes 4 photos into the **right** halves
    (same film as A).
-4. The strip prints out of the booth machine with the caption "CITY A ✦ CITY B". Either person
+4. The strip prints out of the booth machine with the caption "NAME A & NAME B". Either person
    can switch the paper (Classic, Blush, Midnight, Kraft), turn stickers on/off, and
    **Download strip** as a PNG.
 
