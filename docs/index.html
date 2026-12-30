@@ -83,13 +83,20 @@
           Stickers
         </label>
         <div class="printer-actions">
-          <a class="btn" id="downloadBtn" download="other-half-strip.png" href="#">Download strip</a>
+          <a class="btn" id="downloadBtn" download="other-half-strip.png" href="#">Save strip</a>
           <button class="btn ghost" id="shareBtn" type="button" hidden>Share</button>
         </div>
+        <button class="text-link" id="viewLink" type="button">trouble saving? view full strip</button><br>
         <a class="text-link" href="./">start a new booth</a>
       </aside>
     </div>
   </section>
+
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Your photo strip" hidden>
+    <img id="viewerImg" alt="Your finished photo strip">
+    <p id="viewerHint"></p>
+    <button class="btn ghost" id="viewerClose" type="button">Close</button>
+  </div>
 
   <div class="flash" id="flash"></div>
   <div class="grain" aria-hidden="true"></div>

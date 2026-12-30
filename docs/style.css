@@ -518,6 +518,30 @@ h1 .ln { display: block; }
 .toggle input:checked + .track .knob { transform: translateX(16px); }
 .toggle input:focus-visible + .track { outline: 2px solid var(--ink); outline-offset: 3px; }
 
+/* ---------- save viewer ---------- */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: rgba(20, 20, 20, .97);
+  color: var(--bg);
+  text-align: center;
+}
+.viewer img {
+  max-height: calc(100vh - 170px);
+  max-width: 100%;
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+.viewer p { margin: 0; max-width: 340px; font-size: 13px; line-height: 1.5; }
+.viewer .btn.ghost { color: var(--bg); border-color: var(--bg); }
+
 /* ---------- small screens ---------- */
 @media (max-width: 820px) {
   :root { --sw: min(300px, 78vw); }

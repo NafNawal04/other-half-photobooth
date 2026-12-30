@@ -54,7 +54,8 @@
     lamp: $("lamp"), lampText: $("lampText"), finish: $("finish"), themeChips: $("themeChips"),
     stickerToggle: $("stickerToggle"), downloadBtn: $("downloadBtn"), shareBtn: $("shareBtn"),
     flash: $("flash"), cam: $("cam"), camHolder: document.querySelector(".cam-holder"),
-    curtain: $("curtain"),
+    curtain: $("curtain"), viewer: $("viewer"), viewerImg: $("viewerImg"), viewerHint: $("viewerHint"),
+    viewerClose: $("viewerClose"), viewLink: $("viewLink"),
   };
 
   const state = {
@@ -590,7 +591,31 @@
     stopSong();
     progressTo(POSES);
     el.counter.textContent = "";
-    await develop();
+    screenReview();
+  }
+
+  // Nothing is saved until the person is happy, so they can retake freely.
+  function screenReview() {
+    const keep = state.role === "a" ? "Keep & get link" : "Keep & print strip";
+    setPanel({
+      eyebrow: "your half",
+      headline: "Happy with<br>your half?",
+      sub: "Nothing is saved yet. Retake as many times as you like.",
+      actions: [button(keep, develop), button("Retake", retake, "btn ghost")],
+    });
+    setLyric("Check your poses", "keep them, or try again");
+  }
+
+  function retake() {
+    for (let i = 0; i < POSES; i++) {
+      const h = halfEl(i, state.role);
+      h.classList.remove("filled");
+      const img = h.querySelector("img");
+      img.removeAttribute("src");
+      img.classList.remove("fresh");
+    }
+    state.mine = [];
+    runBooth();
   }
 
   async function develop() {
@@ -944,21 +969,57 @@
   }
 
   let shareFile = null;
+  let blobUrl = null;
+  let dataUrl = "";
+
+  // Phones and in-app browsers (WhatsApp, Instagram, Facebook...) often ignore
+  // <a download>, so saving goes: share sheet -> normal download -> hold-to-save view.
+  const IN_APP = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent);
+  const TOUCH = matchMedia("(pointer: coarse)").matches;
+
   async function paintFinal() {
     const canvas = await renderStrip(state.final.a, state.final.b);
-    const url = canvas.toDataURL("image/png");
-    el.finalImg.src = url;
-    el.downloadBtn.href = url;
+    dataUrl = canvas.toDataURL("image/png");
+    el.finalImg.src = dataUrl;
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+    blobUrl = blob ? URL.createObjectURL(blob) : null;
+    el.downloadBtn.href = blobUrl || dataUrl;
     shareFile = null;
     el.shareBtn.hidden = true;
-    canvas.toBlob((blob) => {
-      if (!blob) return;
+    if (blob) {
       const file = new File([blob], "other-half-strip.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         shareFile = file;
-        el.shareBtn.hidden = false;
+        el.shareBtn.hidden = TOUCH;   // on phones the Save button already opens the share sheet
       }
-    }, "image/png");
+    }
+  }
+
+  function openViewer() {
+    el.viewerImg.src = dataUrl;
+    el.viewerHint.textContent = IN_APP
+      ? "Press and hold the strip, then tap Save image. If that doesn't work, open this page in Chrome or Safari (menu ⋮ or ⋯ → Open in browser)."
+      : "Press and hold the strip (or right-click it), then choose Save image.";
+    el.viewer.hidden = false;
+    el.viewerClose.focus();
+  }
+
+  async function saveStrip(e) {
+    if (TOUCH && shareFile) {
+      e.preventDefault();
+      try {
+        await navigator.share({ files: [shareFile], title: "Our photo strip" });
+      } catch (err) {
+        if (err && err.name !== "AbortError") openViewer();
+      }
+      return;
+    }
+    if (IN_APP || TOUCH) {
+      e.preventDefault();
+      openViewer();
+    }
+    // desktop: let the normal download happen
   }
 
   function setLamp(mode) {
@@ -984,6 +1045,11 @@
     el.shareBtn.onclick = () => {
       if (shareFile) navigator.share({ files: [shareFile], title: "Our photo strip" }).catch(() => {});
     };
+    el.downloadBtn.onclick = saveStrip;
+    el.viewLink.onclick = openViewer;
+    el.viewerClose.onclick = () => (el.viewer.hidden = true);
+    el.viewer.onclick = (e) => { if (e.target === el.viewer) el.viewer.hidden = true; };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") el.viewer.hidden = true; });
   }
 
   function revealFinish() {

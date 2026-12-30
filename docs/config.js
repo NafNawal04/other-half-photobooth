@@ -15,8 +15,7 @@ window.BOOTH_CONFIG = {
 
   // Optional song. Put an mp3 you have the rights to in docs/assets/ and set
   // src to "assets/your-song.mp3". `start` is the second to start playing from.
-  song: { src: "", start: 0 },
-
+  song: { src: "assets/song.mp3", start: 30 },
   // One line per pose, shown on the right while the camera counts down.
   // If you add a song, you can swap these for your own lyrics.
   lines: [
