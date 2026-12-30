@@ -1,6 +1,6 @@
 # Other Half ★ a photobooth for two cities
 
-Four poses, one song, two cities. You take your half of a vintage photo strip,
+Four poses, two people, one strip. You take your half of a vintage photo strip,
 send a link, and your friend fills in the other half from wherever they are.
 When they finish, the strip prints out of the booth and you can download it.
 
@@ -36,7 +36,7 @@ docs/             the website (GitHub Pages publishes this folder)
   index.html
   style.css
   app.js
-  config.js       Supabase keys, pose prompts, song, optional server address
+  config.js       Supabase keys, pose prompts, optional server address
 ```
 
 ## Run it on your computer (FastAPI)
@@ -133,9 +133,6 @@ recommended option. Leave `SUPABASE_URL` empty if you use this route.
 All in `docs/config.js`:
 
 - **Pose prompts**: edit `lines` (one `text` + `hint` per pose).
-- **Song**: create `docs/assets/`, add an mp3 you have the rights to use, and set
-  `song: { src: "assets/your-song.mp3", start: 30 }` (`start` = seconds into the track).
-  You can then swap the pose prompts for your own lyric lines.
 
 Colours and fonts are at the top of `docs/style.css`. Film looks are in `develop35mm()`
 and paper themes/stickers are in `THEMES` / `drawStickers()` in `docs/app.js`.

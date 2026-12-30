@@ -17,7 +17,7 @@
   "use strict";
 
   const CFG = Object.assign(
-    { API_BASE: "", song: { src: "", start: 0 }, lines: [] },
+    { API_BASE: "", lines: [] },
     window.BOOTH_CONFIG || {}
   );
   const G = window.gsap || null;
@@ -72,7 +72,6 @@
     stickers: true,
     stream: null,
     pollTimer: null,
-    audio: null,
   };
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -90,7 +89,7 @@
 
   // ================================================================ decoration
   function buildTicker() {
-    const words = ["4 poses", "1 song", "2 cities", "other half", "say cheese", "long distance, short strip"];
+    const words = ["4 poses", "2 people", "1 strip", "other half", "say cheese", "long distance, short strip"];
     const chunk = words.map((w) => `<span>${w}</span><span class="dot">★</span>`).join("");
     el.ticker.innerHTML = chunk.repeat(4);
   }
@@ -251,7 +250,7 @@
   }
 
   // ================================================================ screens
-  const HEAD_A = "4 poses<br>1 song<br>2 cities";
+  const HEAD_A = "4 poses<br>2 people<br>1 strip";
   const HEAD_B = "Your half<br>is waiting";
 
   function screenIntro() {
@@ -513,22 +512,6 @@
     } catch { /* optional */ }
   }
 
-  function playSong() {
-    if (!CFG.song || !CFG.song.src) return;
-    state.audio = new Audio(CFG.song.src);
-    state.audio.currentTime = CFG.song.start || 0;
-    state.audio.play().catch(() => {});
-  }
-
-  function stopSong() {
-    if (!state.audio) return;
-    const a = state.audio;
-    const fade = setInterval(() => {
-      a.volume = Math.max(0, a.volume - 0.1);
-      if (a.volume <= 0) { clearInterval(fade); a.pause(); }
-    }, 80);
-  }
-
   // ================================================================ the booth
   async function runBooth() {
     setPanel({ sub: "Opening your camera…" });
@@ -545,7 +528,6 @@
     applyLiveFilter();
     setPanel({ headline: state.role === "a" ? HEAD_A : HEAD_B });
     buildProgress();
-    playSong();
 
     const side = state.role;
     state.mine = [];
@@ -588,7 +570,6 @@
     }
 
     stopCamera();
-    stopSong();
     progressTo(POSES);
     el.counter.textContent = "";
     screenReview();
@@ -962,7 +943,7 @@
     ctx.textAlign = "left";
     ctx.fillStyle = t.muted;
     ctx.font = '500 15px "Inter", system-ui, sans-serif';
-    ctx.fillText("4 poses · 1 song · 2 cities", pad, fy + 28);
+    ctx.fillText("4 poses · 2 people · 1 strip", pad, fy + 28);
     ctx.textAlign = "right";
     ctx.fillText(`${FILTERS[state.filter].label} film`, W - pad, fy + 28);
     return c;
